@@ -1,0 +1,729 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    font-family:
+      "Plus Jakarta Sans",
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #f8f9fa;
+    color: #0a0d14;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: #0a0d14;
+    color: #ffffff;
+  }
+}
+
+/* Purposeful keyframe animations with natural cubic-bezier physics */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes revealLine {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-down {
+  animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Staggered entrance delays */
+.stagger-1 {
+  animation-delay: 60ms;
+}
+.stagger-2 {
+  animation-delay: 120ms;
+}
+.stagger-3 {
+  animation-delay: 180ms;
+}
+.stagger-4 {
+  animation-delay: 240ms;
+}
+.stagger-5 {
+  animation-delay: 300ms;
+}
+
+/* Interactive button & card elevation */
+.btn-interactive {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn-interactive:hover {
+  transform: translateY(-1px);
+}
+.btn-interactive:active {
+  transform: translateY(0.5px) scale(0.985);
+}
+
+.card-interactive {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 10px 25px -5px rgba(0, 0, 0, 0.05),
+    0 8px 10px -6px rgba(0, 0, 0, 0.03);
+}
+
+/* Editorial serif typography utility */
+.font-editorial {
+  font-family: "Newsreader", Georgia, serif;
+}
+
+/* Accessibility: Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Hide default browser scrollbars while retaining full scroll functionality */
+.no-scrollbar::-webkit-scrollbar,
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0px;
+  background: transparent;
+}
+
+.no-scrollbar,
+.hide-scrollbar {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+.record-grid {
+  width: 100%;
+  color: #173454;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+.record-grid :is(th, td) {
+  padding: 14px 10px;
+  text-align: center;
+  border: 1px solid #dce5ef;
+}
+.record-grid thead th {
+  background: #eaf2fc;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.record-grid tbody tr:nth-child(even) {
+  background: #f8fbfe;
+}
+.record-grid th:first-child {
+  text-align: left;
+  min-width: 165px;
+}
+.record-grid tbody th {
+  font-weight: 500;
+}
+.record-grid tbody td {
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  .record-grid,
+  .record-grid tbody,
+  .record-grid tr,
+  .record-grid tbody th {
+    display: block;
+  }
+  .record-grid thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    overflow: hidden;
+  }
+  .record-grid tbody th {
+    background: #eaf2fc;
+  }
+  .record-grid tbody td {
+    display: flex;
+    justify-content: space-between;
+    gap: 3px;
+    padding: 10px 14px;
+    border-width: 0 0 1px;
+    text-align: right;
+    white-space: normal;
+  }
+  .record-grid td::before {
+    content: attr(data-label);
+    color: #475569;
+    margin-right: auto;
+  }
+}
+
+/* CampusERP 3 institutional shell */
+:root {
+  --ink: #172e4b;
+  --navy: #12365c;
+  --blue: #125fa2;
+  --rule: #d7e0ea;
+}
+html,
+body,
+.font-editorial {
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+}
+body,
+.erp-shell {
+  background: #f2f5f9;
+  color: var(--ink);
+}
+.erp-shell aside {
+  border: 0;
+}
+.campus-nav {
+  background: var(--navy);
+}
+.campus-nav > div:first-child {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.campus-nav nav {
+  flex: 1;
+  padding: 0 12px 18px;
+  max-height: none;
+}
+.campus-nav nav a {
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 8px 11px;
+  border-radius: 5px;
+  color: #e2ecfa;
+  transform: none;
+}
+.campus-nav nav a[aria-current] {
+  background: #edf6ff;
+  color: #123b65;
+  box-shadow: inset 3px 0 #60b9f4;
+}
+.campus-nav .text-slate-400 {
+  color: #c1d4e7;
+}
+.campus-nav > div {
+  border-color: #325578;
+}
+.nav-group {
+  color: #a4c4e2;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 16px 10px 5px;
+  font-weight: 650;
+}
+.office-tag {
+  font-size: 10px;
+  padding: 4px 8px;
+  letter-spacing: 0.07em;
+  border: 1px solid #ccdeec;
+  color: #215681;
+  background: #eff6fb;
+  border-radius: 4px;
+}
+.erp-shell header h2 {
+  font-size: 17px;
+  letter-spacing: 0;
+}
+.erp-shell main > div {
+  padding: clamp(15px, 2vw, 30px);
+}
+.erp-shell main :is(.rounded-2xl, .rounded-xl, .rounded-lg) {
+  border-radius: 7px;
+}
+.erp-shell main .card-interactive,
+.erp-shell main section {
+  box-shadow: 0 1px 2px #18365308;
+  transform: none;
+  border-color: var(--rule);
+}
+.erp-shell main .card-interactive > div:first-child:has(h3) {
+  border-bottom: 1px solid #e4eaf2;
+  padding-bottom: 12px;
+}
+.erp-shell main h3 {
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.erp-shell main .text-xs {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.erp-shell main [class*="text-[10px]"],
+.erp-shell main [class*="text-[11px]"] {
+  font-size: 12px;
+}
+.erp-shell main .text-slate-400 {
+  color: #5a7089;
+}
+.erp-shell
+  main
+  div:is([class*="bg-[#0A0D14]"], [class*="bg-[#0C0E12]"], .bg-gradient-to-r) {
+  background: #163e68;
+  color: white;
+  border-color: #234e78;
+  padding: 18px 22px;
+}
+.erp-shell main :is([class*="bg-[#0"], [class*="bg-slate-9"]) .text-slate-400 {
+  color: #c9daef;
+}
+.erp-shell main h1 {
+  font-size: 22px;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.erp-shell main .text-3xl {
+  font-size: 24px;
+}
+.erp-shell main .font-mono {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.erp-shell main :is(.animate-slide-up, .animate-fade-in) {
+  animation: none;
+}
+.erp-shell main thead th {
+  background: #eaf0f7;
+  color: #224363;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.erp-shell main button {
+  cursor: pointer;
+}
+.erp-shell
+  main
+  button:is(.bg-slate-900, .bg-slate-950, [class*="bg-[#0A0D14]"]),
+.desk button,
+.login-panel button[type="submit"] {
+  background: #125fa2;
+  color: #fff;
+  border-radius: 5px;
+  font-weight: 600;
+}
+.erp-shell main button:hover {
+  filter: brightness(0.94);
+}
+.erp-shell :disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+:focus-visible {
+  outline: 3px solid #429ae4;
+  outline-offset: 2px;
+}
+.desk {
+  font-size: 14px;
+}
+.desk form,
+.desk .line {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.desk .line {
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+}
+.desk label {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.desk label.wide {
+  flex-basis: 100%;
+}
+.desk article {
+  border-top: 1px solid var(--rule);
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.desk article p {
+  white-space: pre-wrap;
+}
+.desk form {
+  margin-top: 12px;
+}
+.desk button {
+  padding: 10px 16px;
+  font-size: 13px;
+}
+.desk a {
+  color: var(--blue);
+  font-weight: 600;
+}
+.desk :is(input, select, textarea),
+.rules :is(input:not([type="checkbox"]), select) {
+  display: block;
+  width: 100%;
+  color: #173454;
+  background: white;
+  padding: 9px 10px;
+  border: 1px solid #bdccdd;
+  border-radius: 5px;
+  margin-top: 5px;
+}
+.desk input[type="search"] {
+  width: min(100%, 360px);
+}
+.rules input[type="checkbox"] {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin-top: 10px;
+}
+.rules summary {
+  cursor: pointer;
+  color: var(--blue);
+}
+.login-panel {
+  background: linear-gradient(180deg, #12365c 0 32%, #f0f4f9 32%);
+}
+.login-panel > section {
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-top: 4px solid #38a2cf;
+  box-shadow: 0 8px 34px #1d385823;
+  border-radius: 8px;
+}
+.login-panel > section :is(.text-white, .text-slate-300, .text-slate-400) {
+  color: #235681;
+}
+.login-panel > section input {
+  color: #16365c;
+  background: white;
+  border: 1px solid #bccbdb;
+}
+.login-panel > section h1 {
+  font-size: 25px;
+  font-weight: 700;
+}
+@media (max-width: 600px) {
+  .erp-shell header h2 {
+    font-size: 14px;
+  }
+  .erp-shell main .card-interactive {
+    padding: 14px;
+  }
+  .desk button {
+    min-height: 42px;
+  }
+  .desk form button {
+    width: 100%;
+  }
+}
+
+/* CampusERP 3.1 */
+:root {
+  --glass: rgba(255, 255, 255, 0.83);
+  --ink: #15274a;
+  --rule: #cfd9e7;
+  --blue: #343cac;
+  --curve: 16px;
+  --field: 12px;
+  --depth: 0 4px 18px #20377809;
+  --frost: blur(18px);
+  --gap: 1.25rem;
+}
+.erp-shell,
+.login-panel {
+  background:
+    radial-gradient(ellipse at 83% 0, #e0e9ff, transparent 52%),
+    linear-gradient(125deg, #edf4fa, #f6f8fe 56%, #e5f3f7);
+  color: var(--ink);
+}
+.erp-shell .campus-nav {
+  background: linear-gradient(165deg, #152855ee, #1b2464ef 70%, #162247f5);
+  backdrop-filter: var(--frost);
+}
+.erp-shell main .card-interactive,
+.login-panel > section,
+.lab-modal {
+  border-radius: var(--curve);
+  background: var(--glass);
+  border: 1px solid #d9e2f1;
+  box-shadow: var(--depth);
+  backdrop-filter: var(--frost);
+}
+.erp-shell main :is(input:not([type="checkbox"]), select, textarea, button),
+.login-panel :is(input, button) {
+  border-radius: var(--field);
+}
+.erp-shell header {
+  background: #fdfefe;
+  border-bottom: 1px solid var(--rule);
+}
+.office-banner {
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: var(--curve);
+  color: white;
+  background: linear-gradient(110deg, #172861, #343e9d 70%, #3759a7);
+}
+.office-banner h1 {
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  margin: 6px 0;
+}
+.office-banner p,
+.office-banner span {
+  font-size: 13px;
+  color: #dce8ff;
+}
+.office-link,
+.review-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--rule);
+  padding: 15px 0;
+  font-size: 14px;
+}
+.office-link {
+  justify-content: space-between;
+}
+.office-link:hover {
+  color: #5865df;
+}
+.review-actions {
+  margin: 12px 0;
+}
+.lab-modal {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(640px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 24px;
+  z-index: 90;
+  color: var(--ink);
+}
+.skeleton {
+  height: 180px;
+  border-radius: 16px;
+  margin: 24px;
+  background: linear-gradient(105deg, #a7bde330, #ffffff92, #a7bde330);
+  background-size: 220% 100%;
+  animation: loading 1.5s infinite;
+}
+@keyframes loading {
+  to {
+    background-position: -220% 0;
+  }
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e2eaff;
+  --glass: #14233cee;
+  --rule: #354568;
+  --blue: #a8ccff;
+}
+[data-theme="dark"] :is(.erp-shell, .login-panel) {
+  background: linear-gradient(135deg, #0e1830, #132448);
+  color: var(--ink);
+}
+[data-theme="dark"]
+  :is(.erp-shell, .lab-modal, .login-panel)
+  :is(
+    header,
+    .card-interactive,
+    table,
+    th,
+    td,
+    tr,
+    [class*="bg-white"],
+    [class*="bg-slate-50"],
+    [class*="bg-slate-100"],
+    input,
+    select,
+    textarea,
+    .record-grid td
+  ) {
+  background-color: #172840 !important;
+  color: #e8efff !important;
+  border-color: #364762 !important;
+}
+[data-theme="dark"]
+  :is(.erp-shell, .lab-modal, .login-panel)
+  :is(
+    [class*="text-slate-"],
+    [class*="text-gray-"],
+    h2,
+    h3,
+    label,
+    .office-link
+  ) {
+  color: #d4e2fa !important;
+}
+[data-theme="dark"]
+  .erp-shell
+  main
+  :is([class*="bg-rose-50"], [class*="bg-amber-50"], [class*="bg-teal-50"]) {
+  color: #142740;
+}
+[data-theme="dark"] .erp-shell .desk a {
+  color: #b3d8ff;
+}
+@media (max-width: 680px) {
+  .erp-shell main table.mobile-rows :is(tbody, tr, td) {
+    display: block;
+    width: 100%;
+  }
+  .erp-shell main table.mobile-rows thead {
+    display: none;
+  }
+  .erp-shell main table.mobile-rows {
+    width: 100%;
+    min-width: 0 !important;
+    display: block;
+  }
+  .erp-shell main table.mobile-rows tr {
+    border: 1px solid var(--rule);
+    margin: 10px 0;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .erp-shell main table.mobile-rows td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: right;
+    white-space: normal;
+    padding: 8px;
+    overflow-wrap: anywhere;
+  }
+  .mobile-rows td:before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+  }
+  .mobile-rows td input {
+    max-width: 145px;
+  }
+}
+[data-theme="dark"] .erp-shell .record-grid td::before,
+[data-theme="dark"]
+  .erp-shell
+  .record-grid
+  :is(summary, strong, [class*="text-sky-"], [class*="text-blue-"]),
+[data-theme="dark"] .erp-shell .recharts-text {
+  color: #bedaff !important;
+  fill: #bedaff;
+}
+[data-theme="dark"] .erp-shell .office-link,
+[data-theme="dark"] .erp-shell [class*="text-indigo-"] {
+  color: #b5d9ff !important;
+}
+[data-theme="dark"] .erp-shell .office-tag {
+  color: #172861;
+}
+[data-theme="dark"] .erp-shell .recharts-default-tooltip {
+  color: #132448;
+}
+@media (max-width: 530px) {
+  .erp-shell header h2 {
+    display: none;
+  }
+  .erp-shell header input[type="text"] {
+    max-width: 42vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* Roster editors share an accessible focus ring and compact rows. */
+.entry-table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.entry-table thead th { background: #e9f2fc; color: #16385a; padding: .75rem; }
+.entry-table tbody td { padding: .65rem .75rem; border-bottom: 1px solid #dbe5f0; }
+.entry-table tbody tr:focus-within { background: #eff8ff; }
+.entry-table :is(input,select):focus-visible { outline: 2px solid #0369a1; outline-offset: 2px; }
+.entry-table input[aria-invalid=true] { border-color: #be123c; background: #fff1f2; color: #881337; }
+[data-theme="dark"] .entry-table :is(th,tr:focus-within) { background: #1e334a; color: #e4effc; }
+@media(max-width:640px) {
+  .entry-table :is(input,select) { font-size: 16px; }
+  .entry-table tbody td { padding: .5rem; }
+}
