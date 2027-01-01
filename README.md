@@ -1,68 +1,43 @@
 # CampusERP 3.1
 
-A campus management system for students, faculty and administrators, built with React, FastAPI and MySQL.
+CampusERP connects student applications, classroom work and exam results in one web application. Faculty can record attendance and grades for their classes, department heads can review marks, and students can track their progress through publication of the final report.
 
-![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react&logoColor=black)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?logo=tailwindcss&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)
+[Local setup](#local-setup) · [Upgrades](#upgrading-an-existing-installation) · [Assignment uploads](#assignment-policy) · [Testing](#testing-and-verification)
 
-## Contents
+## What each portal supports
 
-- [Features](#features)
-- [Tech stack](#tech-stack)
-- [Prerequisites](#prerequisites)
-- [New installation](#new-installation)
-- [Run the frontend](#run-the-frontend)
-- [Upgrading an existing installation](#upgrading-an-existing-installation)
-- [Assignment policy](#assignment-policy)
-- [Testing and verification](#testing-and-verification)
+| User | Tasks |
+| --- | --- |
+| Applicants | Submit an application and check its review status. |
+| Students | Check attendance, download study materials, submit assignments, view marks and track fees and clearance requests. |
+| Faculty | Open a teaching slot, mark attendance, grade PDFs and lock individual assessment scores. |
+| Department heads and exam staff | Review submitted marks and manage exam results and published reports. |
+| Administrators | Review applications and manage student records, timetables and labs. |
 
-## Features
+CampusERP also includes placement listings, notices, discussion forums and PDF reports on college letterhead.
 
-- **Separate portals** for administration, faculty and students
-- **Student applications** with admin review
-- **Attendance** marking and reports
-- **Internal marks** (MSE1, MSE2, MSE3 and more) with locking, HOD submission and a published CIE PDF
-- **Exams, labs and timetable** management
-- **Assignments** with PDF upload and grading, plus a separate study materials library
-- **Fees, NOC, placements, notices and discussion forum**
-- **PDF reports** on the college letterhead
+### How marks reach students
 
-<!-- Add screenshots here, for example:
-## Screenshots
-![Student dashboard](docs/screenshots/student-dashboard.png)
--->
+When a teacher locks an internal assessment such as MSE1, students can see that score as **provisional**. Unlocking it hides the score again. Faculty submit marks to the head of department for review. The published continuous internal evaluation (CIE) PDF excludes drafts and provisional scores.
 
-## Tech stack
+## Local setup
 
-| Layer | Technology |
-|---|---|
-| Frontend | React, Tailwind CSS, Vite |
-| Backend | FastAPI (Python 3.12) |
-| Database | MySQL 8.4 |
+The [React frontend](frontend/) uses Vite and Tailwind CSS. The [FastAPI backend](backend/) stores application data in MySQL.
 
-## Prerequisites
-
-- Python 3.12
-- Node.js 22.12 or later
-- MySQL 8.4
-
-The commands below use **Windows Command Prompt**. Run them from the project root:
+Install Git, Python 3.12, Node.js 22.12 or later and MySQL 8.4. Start MySQL and have the local MySQL administrator password ready. The commands below use **Windows Command Prompt**.
 
 ```bat
 git clone https://github.com/SwastikAnchan/Campus-ERP-3.1.git
 cd Campus-ERP-3.1
 ```
 
-See [REVIEW.md](REVIEW.md) for the changes and test boundaries.
+Already running CampusERP? Follow the [upgrade guide](#upgrading-an-existing-installation).
 
-## New installation
+### 1. Start the backend
 
 > Use this only for a clean local setup.
 
-`setup_mysql.py` creates a local MySQL login, a `.env` file with a random secret, and the `campus_erp` and `campus_erp_test` schemas. Enter your administrator details when prompted.
+`setup_mysql.py` creates a local MySQL login, a `.env` file with a random secret, and the `campus_erp` and `campus_erp_test` schemas. The setup script asks for the MySQL administrator password. The later prompts create a separate CampusERP administrator account with a 12–128 character password. Keep `backend/.env` private.
 
 ```bat
 cd backend
@@ -78,7 +53,7 @@ python provision_admin.py create "%ADMIN_USER%" --email "%ADMIN_EMAIL%" --name "
 python -m uvicorn app.main:app --reload
 ```
 
-## Run the frontend
+### 2. Start the frontend
 
 Open a second terminal in the project root:
 
@@ -90,6 +65,8 @@ npm run dev
 
 | Page | URL |
 |---|---|
+| Apply | http://localhost:5173/signup |
+| Application status | http://localhost:5173/application |
 | Administration | http://localhost:5173/portal/admin |
 | Faculty | http://localhost:5173/portal/faculty |
 | Students | http://localhost:5173/login |
@@ -171,7 +148,7 @@ PDF structure is checked, and encrypted documents and selected active content ar
 
 ## Testing and verification
 
-Run the backend tests on temporary SQLite, with `CAMPUSERP_TEST_DATABASE_URL` unset:
+From `backend` with the virtual environment active, run the backend tests on temporary SQLite, with `CAMPUSERP_TEST_DATABASE_URL` unset:
 
 ```bat
 python -m pytest -q
@@ -185,6 +162,12 @@ Check the production build from `frontend`:
 npm run build
 ```
 
-**Manual check:** choose a subject in **My Classes**, open attendance and marks, then review the student view. Students see each locked internal component as provisional before HOD submission, and unlocking hides it again. The active Internal marks tab refreshes every five seconds. The published CIE PDF excludes drafts and provisional scores.
+**Manual check** — Open a subject in **My Classes** and record attendance. Lock one internal score and check the student’s **Internal marks** tab. It refreshes every five seconds. Confirm that unlocking the score hides it again.
 
-> Keep `backend/data/letterhead.png` in place.
+Keep [the college letterhead](backend/data/letterhead.png) in place for PDF reports.
+
+## Further reading
+
+- [API routes and access requirements](API_ACCESS.md)
+- [NMAM CSE data import](NMAM_CSE_IMPORT.md)
+- [Release review and test coverage](REVIEW.md)
