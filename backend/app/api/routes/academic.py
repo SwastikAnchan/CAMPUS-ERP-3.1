@@ -313,36 +313,45 @@ def overlaps(a, b, c, d):
 def conflict(db, t, block, ids):
     year = db.get(Subject, t.subject_id).semester.academic_year
     instructors = {block.lead, block.assistant}
-    for s in db.query(TimetableSlot).filter_by(day_of_week=block.day):
-        if db.get(Subject, s.subject_id).semester.academic_year != year:
-            continue
+    # Period zero links a lab to its course. The real booking lives in Lab.
+    lectures = (db.query(TimetableSlot).join(Subject, Subject.id == TimetableSlot.subject_id)
+                .join(Semester, Semester.id == Subject.semester_id)
+                .filter(Semester.academic_year == year,
+                        TimetableSlot.day_of_week == block.day,
+                        TimetableSlot.period_number > 0))
+    for s in lectures:
         same = (s.branch, s.semester, s.section) == (t.branch, t.semester, t.section)
-        if same and s.period_number in [block.period, block.period + 1]:
-            return True
-        if overlaps(block.start, block.end, s.start_time, s.end_time) and (
-            same
-            or s.faculty_id in instructors
-            or (s.room_number or "").casefold() == block.room.casefold()
-        ):
-            return True
-    for b in db.query(Lab).filter_by(day=block.day):
-        if (
-            b.id == block.id
-            or db.get(Subject, course(db, b).subject_id).semester.academic_year != year
-        ):
+        when = f"{s.subject_code}, section {s.section}, {s.day_of_week} {s.start_time}–{s.end_time}"
+        clash = overlaps(block.start, block.end, s.start_time, s.end_time)
+        if same and (s.period_number in (block.period, block.period + 1) or clash):
+            return f"Section already scheduled for {when}."
+        if not clash:
             continue
-        same = (
-            db.query(Member).filter(Member.lab == b.id, Member.student.in_(ids)).first()
-        )
-        if same and abs(b.period - block.period) < 2:
-            return True
-        if overlaps(block.start, block.end, b.start, b.end) and (
-            same
-            or instructors & {b.lead, b.assistant}
-            or b.room.casefold() == block.room.casefold()
-        ):
-            return True
-    return False
+        if s.faculty_id in instructors:
+            role = "Lead" if s.faculty_id == block.lead else "Assistant"
+            return f"{role} instructor already teaching {when}."
+        if (s.room_number or "").casefold() == block.room.casefold():
+            return f"Room {block.room} already booked for {when}."
+
+    others = (db.query(Lab, TimetableSlot)
+              .join(TimetableSlot, TimetableSlot.id == Lab.slot)
+              .join(Subject, Subject.id == TimetableSlot.subject_id)
+              .join(Semester, Semester.id == Subject.semester_id)
+              .filter(Semester.academic_year == year, Lab.day == block.day, Lab.id != block.id))
+    shared = {lid for (lid,) in db.query(Member.lab).filter(Member.student.in_(ids)).distinct()}
+    for b, slot in others:
+        when = f"{slot.subject_code}, batch {slot.section}{b.batch}, {b.day} {b.start}–{b.end}"
+        clash = overlaps(block.start, block.end, b.start, b.end)
+        if b.id in shared and (abs(b.period - block.period) < 2 or clash):
+            return f"Students already scheduled for {when}."
+        if not clash:
+            continue
+        if instructors & {b.lead, b.assistant}:
+            role = "Lead" if block.lead in (b.lead, b.assistant) else "Assistant"
+            return f"{role} instructor already assigned to {when}."
+        if b.room.casefold() == block.room.casefold():
+            return f"Room {block.room} already booked for {when}."
+    return None
 
 
 def check_theory(db, req):
@@ -401,18 +410,6 @@ def schedule(body: Block, u=actor, db=database):
     body.room = body.room.upper()
     space = db.get(Room, body.room)
     guard(space, "Administrator must register the lab first", 422)
-    students = sorted(roster(db, t), key=natural)
-    ids = [p.id for p in students[40 * (body.batch - 1) : 40 * body.batch]]
-    guard(len(ids) <= space.capacity, "Batch exceeds room capacity", 409)
-    guard(ids, "No students for this batch. Check semester registration.", 422)
-    for peer in db.query(Lab).filter(Lab.slot == body.slot, Lab.id != body.id):
-        existing = {m.student for m in db.query(Member).filter_by(lab=peer.id)}
-        guard(
-            (peer.batch != body.batch and not existing.intersection(ids))
-            or (peer.batch == body.batch and existing == set(ids)),
-            "Batch membership has changed. Review the roster before allocating.",
-            409,
-        )
     if body.id:
         b = context(db, u).filter(Lab.id == body.id).first()
         guard(b and b.slot == body.slot and b.batch == body.batch)
@@ -423,6 +420,25 @@ def schedule(body: Block, u=actor, db=database):
         )
     else:
         b = Lab()
+    # Changing instructors must not repartition an imported or elective batch.
+    saved_ids = [sid for (sid,) in db.query(Member.student).filter_by(lab=b.id)] if body.id else []
+    if saved_ids:
+        ids = saved_ids
+    else:
+        students = sorted(roster(db, t), key=natural)
+        ids = [p.id for p in students[40 * (body.batch - 1) : 40 * body.batch]]
+    fixed_time = body.id and (body.day, body.start, body.period) == (b.day, b.start, b.period)
+    original_end = b.end if fixed_time else None
+    guard(len(ids) <= space.capacity, "Batch exceeds room capacity", 409)
+    guard(ids, "No students for this batch. Check semester registration.", 422)
+    for peer in db.query(Lab).filter(Lab.slot == body.slot, Lab.id != body.id):
+        existing = {m.student for m in db.query(Member).filter_by(lab=peer.id)}
+        guard(
+            (peer.batch != body.batch and not existing.intersection(ids))
+            or (peer.batch == body.batch and existing == set(ids)),
+            "Batch membership has changed. Review the roster before allocating.",
+            409,
+        )
     for k, v in body.model_dump(exclude={"id"}).items():
         setattr(b, k, v)
     options = (
@@ -442,17 +458,18 @@ def schedule(body: Block, u=actor, db=database):
         ]
     )
     for b.day, b.start, b.period in options:
-        b.end = (datetime.strptime(b.start, "%H:%M") + timedelta(hours=2)).strftime(
+        b.end = original_end or (datetime.strptime(b.start, "%H:%M") + timedelta(hours=2)).strftime(
             "%H:%M"
         )
-        if b.start < b.end and not conflict(db, t, b, ids):
+        reason = conflict(db, t, b, ids) if b.start < b.end else "Lab must end on the same day."
+        if not reason:
             break
     else:
-        raise HTTPException(409, "No free block for this room, team and batch")
+        raise HTTPException(409, reason if body.day != "Auto" else "No free block for this room, team and batch")
     db.add(b)
     db.flush()
-    db.query(Member).filter_by(lab=b.id).delete()
-    db.add_all([Member(lab=b.id, student=i) for i in ids])
+    if not saved_ids:
+        db.add_all([Member(lab=b.id, student=i) for i in ids])
     audit(db, u.id, "LAB_SCHEDULE", "lab", b.id)
     db.commit()
     return dict(

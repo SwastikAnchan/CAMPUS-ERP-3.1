@@ -19,12 +19,12 @@ class Settings(BaseSettings):
     BACKEND_CORS_ORIGINS: str = (
         "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
     )
-    EMAIL_TRANSPORT: Literal["smtp", "console", "test"] = "console"
+    EMAIL_TRANSPORT: Literal["smtp", "console", "test", "gmail_self"] = "console"
     ADMIN_TOTP: dict[str, str] = {}
     SMTP_HOST: str = ""
     SMTP_PORT: int = Field(default=587, ge=1, le=65535)
     SMTP_USER: str = ""
-    SMTP_PASSWORD: str = ""
+    SMTP_PASSWORD: str = Field(default="", repr=False)
     SMTP_FROM: str = "campuserp@example.edu"
     SMTP_USE_TLS: bool = True
 
@@ -50,6 +50,17 @@ class Settings(BaseSettings):
             raise ValueError(
                 "Use a MySQL DATABASE_URL or an explicit SQLite test database."
             )
+        if self.EMAIL_TRANSPORT == "gmail_self":
+            self.SMTP_USER = self.SMTP_USER.strip().lower()
+            self.SMTP_PASSWORD = self.SMTP_PASSWORD.replace(" ", "")
+            if not re.fullmatch(r"[a-z0-9][a-z0-9.]*@gmail\.com", self.SMTP_USER, re.ASCII):
+                raise ValueError("gmail_self needs one personal Gmail address in SMTP_USER.")
+            if not re.fullmatch(r"[a-zA-Z0-9]{16}", self.SMTP_PASSWORD):
+                raise ValueError("gmail_self requires a 16-character Google App Password.")
+            self.SMTP_HOST = "smtp.gmail.com"
+            self.SMTP_PORT = 587
+            self.SMTP_FROM = self.SMTP_USER
+            self.SMTP_USE_TLS = True
         if self.APP_ENV == "production":
             if (
                 dialect != "mysql"
@@ -68,7 +79,7 @@ class Settings(BaseSettings):
         return self
 
     model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", extra="ignore"
+        hide_input_in_errors=True, env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
 
 

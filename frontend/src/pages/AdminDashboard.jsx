@@ -1,128 +1,47 @@
-import { Overview } from './SessionalMarks';
-import React, { useEffect, useState } from 'react';
-import PageContainer from '../components/layout/PageContainer';
-import Card from '../components/common/Card';
-import LoadingSpinner from '../components/common/LoadingSpinner';
-import { getAdminDashboard, resetAttendanceCycle } from '../services/erpService';
-import { ArrowUpRight, RotateCcw, CheckCircle2 } from 'lucide-react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Users, GraduationCap, Wallet, Receipt, Megaphone, Briefcase, RotateCcw, CheckCircle2, ChevronRight, ChevronDown } from 'lucide-react';
+import Card from '../components/common/Card';
+import { getAdminDashboard, resetAttendanceCycle } from '../services/erpService';
+import { DashboardPage, Heading, Metrics, Panel, Actions, FilterList, Empty, money } from './DashboardUI';
 
 export default function AdminDashboard() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    getAdminDashboard()
-      .then(setData)
-      .catch((err) => setError(err.response?.data?.detail || 'Failed to load executive metrics.'))
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading) return <PageContainer><LoadingSpinner message="Retrieving executive management metrics..." /></PageContainer>;
-
-  if (error || !data) {
-    return (
-      <PageContainer>
-        <div className="p-6 bg-white border border-rose-200 text-rose-800 rounded-xl space-y-3">
-          <p className="font-semibold text-sm">{error || 'Unable to load administration dashboard.'}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="px-4 py-2 bg-[#0A0D14] hover:bg-slate-800 text-white rounded-lg text-xs font-medium transition"
-          >
-            Retry
-          </button>
+  return <DashboardPage load={getAdminDashboard}>{(d,extra)=>{
+    const trends=Object.entries(extra.data?.trend||{}).sort(([a],[b])=>a.localeCompare(b));
+    return <>
+      <Heading title="Campus overview" detail="Admissions, fees and attendance"/>
+      <Metrics items={[
+        [Users,'Students',d.total_students,'Registered students'],
+        [GraduationCap,'Faculty',d.total_faculty,'Faculty profiles'],
+        [Wallet,'Fees collected',money(d.total_fee_collected),'Payments received'],
+        [Receipt,'Fees due',money(d.total_fee_due),'Outstanding balance']
+      ]}/>
+      <div className="db-grid">
+        <div className="db-stack">
+          <Panel title="Awaiting review">
+            {[[d.pending_student_applications??extra.data?.pending,'Student applications','/admin/operations'],[d.pending_noc_applications,'NOC applications','/admin/noc-review']].map(([count,title,to])=>
+              <Link key={to} className="db-action" to={to}><b className="db-count">{count??'—'}</b>{title}<ChevronRight size={16}/></Link>)}
+          </Panel>
+          <Panel title="Recent attendance" action="Present (%)">
+            {extra.status || (trends.length ? <div className="db-bars">{trends.map(([day,pct])=>
+              <div key={day}><time dateTime={day}>{new Date(day+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',weekday:'short'})}</time>
+                <progress aria-label={day} max="100" value={pct}/><strong>{pct}%</strong></div>)}</div> : <Empty>No attendance recorded.</Empty>)}
+          </Panel>
         </div>
-      </PageContainer>
-    );
-  }
-
-  return (
-    <PageContainer>
-      <Overview />
-      <Card title="Pending student applications">
-        <Link to="/admin/operations" className="text-sm underline">{data.pending_student_applications} awaiting review</Link>
-      </Card>
-      {/* Metrics Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 bg-white border border-slate-200 rounded-xl space-y-1 shadow-xs">
-          <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Enrolled Students</span>
-          <p className="text-2xl font-semibold text-slate-900 font-mono">{data.total_students}</p>
-          <p className="text-xs text-slate-400">Active roster</p>
-        </div>
-
-        <div className="p-5 bg-white border border-slate-200 rounded-xl space-y-1 shadow-xs">
-          <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Faculty</span>
-          <p className="text-2xl font-semibold text-slate-900 font-mono">{data.total_faculty}</p>
-          <p className="text-xs text-slate-400">Academic staff</p>
-        </div>
-
-        <div className="p-5 bg-white border border-slate-200 rounded-xl space-y-1 shadow-xs flex flex-col justify-between">
-          <div>
-            <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Pending NOCs</span>
-            <p className="text-2xl font-semibold text-amber-700 font-mono">{data.pending_noc_applications}</p>
-            <p className="text-xs text-slate-400">Awaiting dean review</p>
-          </div>
-          <Link to="/admin/noc-review" className="text-xs font-medium text-slate-900 hover:text-indigo-600 inline-flex items-center space-x-1 pt-2">
-            <span>Review petitions</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        <div className="p-5 bg-white border border-slate-200 rounded-xl space-y-1 shadow-xs">
-          <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Tuition Realized</span>
-          <p className="text-2xl font-semibold text-emerald-700 font-mono">₹{data.total_fee_collected?.toLocaleString()}</p>
-          <p className="text-xs text-slate-400">Receivable: ₹{data.total_fee_due?.toLocaleString()}</p>
+        <div className="db-stack">
+          <Actions items={[[Megaphone,'Publish notices','/admin/notices'],[Briefcase,'Manage placements','/admin/placements']]}/>
+          <Panel title="Condonation requests" action={extra.data?.requests?.length??''}>
+            {extra.data ? <FilterList items={extra.data.requests} label="Search USN or course" empty="No pending requests."/> : <Empty>Waiting for review records.</Empty>}
+          </Panel>
         </div>
       </div>
-
-      {/* Quick Action Navigation */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {[
-          {
-            title: 'Review NOC Clearances',
-            desc: 'Review and approve industrial training and off-campus clearance applications',
-            link: '/admin/noc-review',
-            action: 'Examine Dossiers',
-          },
-          {
-            title: 'Publish Institutional Notices',
-            desc: 'Broadcast administrative updates and examination schedules to student consoles',
-            link: '/admin/notices',
-            action: 'Issue Circular',
-          },
-          {
-            title: 'Recruitment Drive Management',
-            desc: 'Post corporate campus hiring drives, eligibility rubrics, and deadlines',
-            link: '/admin/placements',
-            action: 'Configure Drive',
-          },
-        ].map((item, idx) => (
-          <div key={idx} className="p-5 bg-white border border-slate-200 rounded-xl space-y-3 flex flex-col justify-between hover:border-slate-300 transition-colors shadow-xs">
-            <div className="space-y-1">
-              <h3 className="font-semibold text-slate-900 text-sm">{item.title}</h3>
-              <p className="text-xs text-slate-500 leading-relaxed">{item.desc}</p>
-            </div>
-            <Link
-              to={item.link}
-              className="inline-flex items-center justify-between w-full pt-3 border-t border-slate-100 text-xs font-medium text-slate-900 hover:text-indigo-600 transition"
-            >
-              <span>{item.action}</span>
-              <ArrowUpRight className="w-4 h-4" />
-            </Link>
-          </div>
-        ))}
-      </div>
-
-      {/* Attendance Cycle Reset */}
-      <AdminAttendanceResetPanel />
-    </PageContainer>
-  );
+      <details className="db-panel db-reset"><summary>Attendance cycle settings <ChevronDown size={17}/></summary><AdminAttendanceResetPanel/></details>
+    </>;
+  }}</DashboardPage>;
 }
-
 function AdminAttendanceResetPanel() {
   const [resetType, setResetType] = useState('SESSIONAL_1');
-  const [effectiveDate, setEffectiveDate] = useState(new Date().toISOString().split('T')[0]);
+  const [effectiveDate, setEffectiveDate] = useState(new Date().toLocaleDateString('sv-SE'));
   const [remarks, setRemarks] = useState('Official administrative attendance reset following sessional exams.');
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState(null);
@@ -151,7 +70,7 @@ function AdminAttendanceResetPanel() {
   return (
     <Card
       title="Attendance Cycle Recalculation"
-      subtitle="Executive control to reset the attendance cycle post-examinations"
+      subtitle="Choose when attendance percentages should start recalculating."
     >
       {message && (
         <div className={`mb-4 p-3.5 rounded-lg text-xs flex items-center space-x-2 border ${
@@ -171,8 +90,8 @@ function AdminAttendanceResetPanel() {
               onChange={(e) => setResetType(e.target.value)}
               className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-slate-400"
             >
-              <option value="SESSIONAL_1">Post Sessional 1 Reset</option>
-              <option value="SESSIONAL_2">Post Sessional 2 Reset</option>
+              <option value="SESSIONAL_1">After MSE 1</option>
+              <option value="SESSIONAL_2">After MSE 2</option>
               <option value="SEMESTER_FINAL">Post Semester Final Reset</option>
             </select>
           </div>
@@ -211,7 +130,7 @@ function AdminAttendanceResetPanel() {
             className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white font-medium rounded-lg transition disabled:opacity-50 flex items-center space-x-1.5 self-start sm:self-auto text-xs"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>{submitting ? 'Executing...' : 'Trigger Cycle Reset'}</span>
+            <span>{submitting ? 'Executing...' : 'Reset attendance cycle'}</span>
           </button>
         </div>
       </form>

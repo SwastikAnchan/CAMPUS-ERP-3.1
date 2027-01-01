@@ -86,19 +86,7 @@ export default function Login({ portal = "student" }) {
               required
             />
           </div>
-          <details className="text-sm">
-            <summary className="cursor-pointer">Use authenticator code</summary>
-            <input
-              className="mt-2 w-full border rounded p-2"
-              aria-label="Authenticator code"
-              autoComplete="one-time-code"
-              inputMode="numeric"
-              pattern="[0-9]{6}"
-              placeholder="6-digit code"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-            />
-          </details>
+          
           <CaptchaWidget
             theme="light"
             key={challenge}

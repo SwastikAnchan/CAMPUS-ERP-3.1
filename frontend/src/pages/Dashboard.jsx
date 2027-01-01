@@ -1,175 +1,71 @@
-import { Overview } from './SessionalMarks';
-import React, { useEffect, useState } from 'react';
-import PageContainer from '../components/layout/PageContainer';
-import Card from '../components/common/Card';
-import LoadingSpinner from '../components/common/LoadingSpinner';
-import { getDashboardSummary } from '../services/erpService';
-import {
-  CalendarCheck, CreditCard, Briefcase,
-  MessageSquare, ArrowUpRight, Megaphone, ArrowRight
-} from 'lucide-react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CheckCircle2, Wallet, Briefcase, Mail, BookOpen, FileCheck, Folder, ClipboardList, ChevronDown } from 'lucide-react';
+import { getDashboardSummary } from '../services/erpService';
+import api, { errorMessage } from '../services/api';
+import { DashboardPage, Heading, Metrics, Actions, Panel, ClassList, Empty, money } from './DashboardUI';
+
+function Subject({row, refresh}) {
+  const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState('');
+  const [sent,setSent] = useState(false);
+  async function request(e) {
+    e.preventDefault();
+    const reason = e.currentTarget.elements.reason.value.trim();
+    if (reason.length<3) return setMessage('Enter at least three characters.');
+    if (busy || sent) return;
+    setBusy(true);
+    try {
+      await api.post('/exams/request/'+row.id,{reason});
+      setSent(true); setMessage(''); refresh();
+    } catch (err) { setMessage(errorMessage(err,'Request failed. Please retry.')); }
+    finally { setBusy(false); }
+  }
+  const provisional = ['FacultyLocked','Submitted','Approved'].includes(row.cie_review);
+  return <details className="db-subject">
+    <summary><strong>{row.subject}</strong>
+      <span>CIE {row.cie==null?'pending':row.cie+' / '+row.maximum}{provisional && <small>Provisional</small>}</span>
+      <span className="db-badge" data-flag={row.flag}>{row.attendance==null?'Pending':row.attendance+'%'} {row.attendance!=null && row.flag}</span>
+      <ChevronDown size={16}/></summary>
+    <div className="db-more">
+      {row.attendance==null?'Attendance pending':(row.planner||[]).map(p=>
+        <p key={p.target}>{p.target===75?'Above ':''}{p.target}% target · {p.need?'Attend the next '+p.need+' classes':'Can miss '+p.miss+' more'}</p>)}
+      {row.approved ? <p>Condonation approved</p> : (row.request || sent) ? <p role="status">Condonation request submitted</p> :
+        row.flag==='Warning' && row.attendance!=null && <form onSubmit={request}>
+          <input name="reason" required minLength={3} maxLength={500} aria-label="Medical reason" placeholder="Medical reason or certificate reference"/>
+          <button disabled={busy}>{busy?'Sending…':'Request medical condonation from HOD'}</button>
+        </form>}
+      {message && <p role="alert">{message}</p>}
+    </div>
+  </details>;
+}
 
 export default function Dashboard() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    fetchDashboard();
-  }, []);
-
-  const fetchDashboard = async () => {
-    try {
-      setLoading(true);
-      const res = await getDashboardSummary();
-      setData(res);
-    } catch (err) {
-      setError('Unable to load dashboard records at this moment.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) return <PageContainer><LoadingSpinner message="Retrieving academic metrics..." /></PageContainer>;
-
-  if (error) return (
-    <PageContainer>
-      <div className="p-6 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs">
-        {error}
-      </div>
-    </PageContainer>
-  );
-
-  const { student, overall_attendance_percentage, fee_status, fee_due_amount, recent_notices } = data;
-
-  return (
-    <PageContainer>
-      {/* Student Welcome Banner */}
-      <div className="bg-[#0C0E12] text-white rounded-2xl p-6 sm:p-8 border border-slate-800/80 shadow-sm animate-fade-in">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <span className="text-[11px] font-mono font-medium text-slate-400 tracking-wider uppercase block">
-              Enrollment: {student.enrollment_number}
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              {student.full_name}
-            </h1>
-            <p className="text-xs text-slate-400">
-              {student.branch} • Semester {student.current_semester} • Section {student.section}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-6 bg-white/5 border border-white/10 p-4 rounded-xl backdrop-blur-xs shrink-0">
-            <div>
-              <p className="text-[10px] uppercase font-medium text-slate-400 tracking-wider">Cumulative GPA</p>
-              <p className="text-2xl font-bold text-white mt-0.5">{student.cgpa} <span className="text-xs font-normal text-slate-400">/ 10</span></p>
-            </div>
-            <div className="w-px h-8 bg-white/15"></div>
-            <div>
-              <p className="text-[10px] uppercase font-medium text-slate-400 tracking-wider">Active backlogs</p>
-              <p className="text-2xl font-bold text-white mt-0.5">{student.backlogs}</p>
-            </div>
-          </div>
+  return <DashboardPage load={getDashboardSummary}>{(d,extra)=>{
+    const s=d.student;
+    const unpaid=d.fee_status==='UNASSIGNED';
+    const notices=d.recent_notices || [];
+    return <>
+      <Heading title={s.full_name} detail={[s.enrollment_number,s.branch,'Semester '+s.current_semester,'Section '+s.section].filter(Boolean).join(' · ')}/>
+      <Metrics items={[
+        [CheckCircle2,'Attendance',d.total_classes && d.overall_attendance_percentage!=null?d.overall_attendance_percentage+'%':'—',d.total_classes?d.present_classes+' of '+d.total_classes+' attended':'No classes recorded','/attendance'],
+        [Wallet,'Semester fees',unpaid?'Unassigned':d.fee_status==='PAID'?'Paid':money(d.fee_due_amount),[unpaid?'Awaiting fee structure':d.fee_status==='PAID'?'No balance due':'Balance due',d.previous_due>0?'Other terms '+money(d.previous_due):''].filter(Boolean).join(' · '),'/fees'],
+        [Briefcase,'Placements',d.upcoming_placements_count,'Upcoming drives','/placement'],
+        [Mail,'Messages',d.unread_messages_count,'Unread messages','/messages']
+      ]}/>
+      <div className="db-grid">
+        <div className="db-stack">
+          <Panel title="Today’s classes" action={<Link to="/timetable">Full timetable →</Link>}>{extra.status || <ClassList items={extra.data.today}/>}</Panel>
+          <Panel title="Subject progress" action={<Link to="/marks">Internal marks →</Link>}>
+            <div className="db-strip">CGPA <b>{s.cgpa??'—'} / 10</b> · Active backlogs <b>{s.backlogs??'—'}</b></div>
+            {extra.data?.rows?.length ? extra.data.rows.map(r=><Subject key={r.id} row={r} refresh={extra.reload}/>) : <Empty>{extra.status?'Waiting for subject records.':'No subject records yet.'}</Empty>}
+          </Panel>
+        </div>
+        <div className="db-stack">
+          <Actions items={[[ClipboardList,'Subject attendance','/attendance'],[BookOpen,'Internal marks','/marks'],[Folder,'Study materials','/materials'],[FileCheck,'Digital NOC','/noc']]}/>
+          <Panel title="Notices">{notices.length ? notices.map(n=><details className="db-note" key={n.id}><summary><small>{n.category} · {n.posted_date}</small><strong>{n.title}</strong><ChevronDown size={15}/></summary><p>{n.content}</p><small>Issued by {n.posted_by}</small></details>):<Empty>No recent notices.</Empty>}</Panel>
         </div>
       </div>
-
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-slide-up stagger-1">
-        <Card title="Attendance status">
-          <div className="flex items-end justify-between mt-2">
-            <div>
-              <p className="text-3xl font-bold text-slate-900 tracking-tight">{overall_attendance_percentage}%</p>
-              <p className="text-xs text-slate-500 mt-1">{data.present_classes} of {data.total_classes} attended</p>
-            </div>
-            <Link to="/attendance" className="p-2 text-slate-400 hover:text-slate-900 transition">
-              <ArrowUpRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </Card>
-
-        <Card title="Semester fees">
-          <div className="flex items-end justify-between mt-2">
-            <div>
-              <p className="text-sm font-semibold text-slate-900 tracking-tight">
-                {fee_status==='UNASSIGNED'?'Fee structure not assigned':fee_status === 'PAID' ? 'Fully settled' : 'Dues outstanding'}
-              </p>
-              <p className="text-xs text-slate-500 mt-1">{fee_status!=="UNASSIGNED"&&<>Balance ₹{fee_due_amount.toLocaleString("en-IN")}</>}{data.previous_due>0&&<span className="block">Other terms ₹{data.previous_due.toLocaleString("en-IN")}</span>}</p>
-            </div>
-            <Link to="/fees" className="p-2 text-slate-400 hover:text-slate-900 transition">
-              <ArrowUpRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </Card>
-
-        <Card title="Campus placements">
-          <div className="flex items-end justify-between mt-2">
-            <div>
-              <p className="text-3xl font-bold text-slate-900 tracking-tight">{data.upcoming_placements_count}</p>
-              <p className="text-xs text-slate-500 mt-1">Active corporate drives</p>
-            </div>
-            <Link to="/placement" className="p-2 text-slate-400 hover:text-slate-900 transition">
-              <ArrowUpRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </Card>
-
-        <Card title="Inbox & grievances">
-          <div className="flex items-end justify-between mt-2">
-            <div>
-              <p className="text-3xl font-bold text-slate-900 tracking-tight">{data.unread_messages_count}</p>
-              <p className="text-xs text-slate-500 mt-1">Unread administrative communications</p>
-            </div>
-            <Link to="/messages" className="p-2 text-slate-400 hover:text-slate-900 transition">
-              <ArrowUpRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </Card>
-      </div>
-
-      {/* Notices & Shortcuts Grid */}
-      <Overview />
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-slide-up stagger-2">
-        <div className="lg:col-span-2 space-y-4">
-          <Card title="Notices" icon={Megaphone}>
-            <div className="space-y-2.5">
-              {recent_notices?.map((n) => (
-                <div key={n.id} className="p-3.5 bg-slate-50 rounded-lg border border-slate-200/70 space-y-1 text-xs">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-slate-800">{n.title}</span>
-                    <span className="text-slate-500">{n.category}</span>
-                  </div>
-                  <p className="text-slate-600 leading-relaxed">{n.content}</p>
-                  <p className="text-[10px] text-slate-400 pt-1">Issued by {n.posted_by} • {n.posted_date}</p>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
-
-        <div>
-          <Card title="Quick links">
-            <div className="space-y-1.5 text-xs font-medium">
-              <Link to="/attendance" className="flex items-center justify-between p-3 rounded-lg hover:bg-slate-50 transition text-slate-700 hover:text-slate-950 group">
-                <span>Attendance by subject</span>
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition" />
-              </Link>
-              <Link to="/noc" className="flex items-center justify-between p-3 rounded-lg hover:bg-slate-50 transition text-slate-700 hover:text-slate-950 group">
-                <span>Digital NOC application</span>
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition" />
-              </Link>
-              <Link to="/marks" className="flex items-center justify-between p-3 rounded-lg hover:bg-slate-50 transition text-slate-700 hover:text-slate-950 group">
-                <span>CIE marks</span>
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition" />
-              </Link>
-              <Link to="/materials" className="flex items-center justify-between p-3 rounded-lg hover:bg-slate-50 transition text-slate-700 hover:text-slate-950 group">
-                <span>Lecture notes & question papers</span>
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition" />
-              </Link>
-            </div>
-          </Card>
-        </div>
-      </div>
-    </PageContainer>
-  );
+    </>;
+  }}</DashboardPage>;
 }

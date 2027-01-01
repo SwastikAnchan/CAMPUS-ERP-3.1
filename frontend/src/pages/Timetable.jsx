@@ -92,11 +92,20 @@ export default function Timetable() {
   }, [user.id, user.role, revision]);
 
   if (!schedule) return <PageContainer><LoadingSpinner message="Loading timetable…" /></PageContainer>;
-  const { slots, profile, electives, errors } = schedule;
+  const { slots: liveSlots, profile, electives, errors } = schedule;
+  const slots = electives?.official
+    ? [...(electives.active ? liveSlots : []), ...electives.entries]
+    : liveSlots;
 
   return <PageContainer>
     <h1 className="font-editorial text-3xl font-semibold">Weekly timetable</h1>
     {profile && <p>Semester {profile.current_semester} · {profile.branch} · Section {profile.section}</p>}
+    {electives?.official && <div role="status" className="rounded-lg border p-3 text-sm space-y-1">
+      <strong>Semester VI · 2026–2027</strong>
+      {!electives.active && <p>Department timetable preview. Attendance and coursework still use the previous schedule until activation.</p>}
+      {electives.needs_choice && <p>Cloud, Web or IoT group unconfirmed. Contact your department for your group and room.</p>}
+      {electives.needs_lab && <p>One or more lab batches are unassigned. Contact your department.</p>}
+    </div>}
     {electives?.available && <ProfessionalElectives groups={electives.groups} reload={reload} />}
     {errors.length > 0 && <div role="alert" className="flex items-center gap-3">
       <p>Could not load {errors.join(', ')}.</p><button className={action} onClick={reload}>Try again</button>
